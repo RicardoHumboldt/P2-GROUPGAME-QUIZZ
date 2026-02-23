@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🎮 Classroom Quiz Blast! – Unit 1</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --pink: #FF6B9D; --yellow: #FFD93D; --green: #43E97B;
+    --blue: #4776E6; --orange: #FF6B35; --purple: #8E54E9;
+    --red: #FF4757; --teal: #38EF7D;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:'Nunito',sans-serif;background:#fff;min-height:100vh;overflow-x:hidden;}
+
+  /* ---- FLOATING STARS BACKGROUND ---- */
+  #bg-stars{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden;}
+  .star-particle{position:absolute;font-size:20px;animation:floatStar linear infinite;opacity:.18;}
+  @keyframes floatStar{0%{transform:translateY(110vh) rotate(0deg);}100%{transform:translateY(-10vh) rotate(360deg);}}
+
+  /* ---- SCREENS ---- */
+  .screen{display:none;position:relative;z-index:1;min-height:100vh;}
+  .screen.active{display:flex;flex-direction:column;align-items:center;}
+
+  /* ---- HOME SCREEN ---- */
+  #home{background:linear-gradient(135deg,#fff8ff 0%,#fff0f8 50%,#f0f8ff 100%);justify-content:center;padding:30px 20px;}
+  .home-logo{font-family:'Fredoka One',cursive;font-size:clamp(36px,8vw,72px);text-align:center;line-height:1;margin-bottom:10px;}
+  .logo-line1{background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .logo-line2{background:linear-gradient(90deg,var(--blue),var(--purple));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;}
+  .logo-emoji{font-size:clamp(60px,12vw,110px);display:block;text-align:center;animation:bounce 1.2s ease-in-out infinite;-webkit-text-fill-color:initial;}
+  @keyframes bounce{0%,100%{transform:translateY(0);}50%{transform:translateY(-18px);}}
+  .home-sub{font-size:clamp(14px,3vw,20px);font-weight:800;color:#888;text-align:center;margin-bottom:30px;letter-spacing:.5px;}
+
+  /* GROUP SETUP */
+  .group-setup{background:white;border-radius:28px;padding:28px 32px;box-shadow:0 12px 48px rgba(0,0,0,.1);max-width:560px;width:100%;border:3px solid #f0e6ff;}
+  .group-setup h2{font-family:'Fredoka One',cursive;font-size:24px;color:#555;margin-bottom:18px;text-align:center;}
+  .group-count-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:22px;}
+  .cnt-btn{width:46px;height:46px;border-radius:50%;border:none;font-size:24px;font-weight:900;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;}
+  .cnt-btn:hover{transform:scale(1.15);}
+  .cnt-minus{background:#FFE0EC;color:var(--pink);}
+  .cnt-plus{background:#E8F5E9;color:#2e7d32;}
+  #group-count-display{font-family:'Fredoka One',cursive;font-size:52px;color:var(--purple);min-width:70px;text-align:center;}
+  .group-name-inputs{display:grid;gap:10px;margin-bottom:22px;}
+  .group-input-row{display:flex;align-items:center;gap:10px;}
+  .group-color-dot{width:20px;height:20px;border-radius:50%;flex-shrink:0;}
+  .group-name-input{flex:1;border:3px solid #eee;border-radius:14px;padding:9px 14px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:700;outline:none;transition:border .2s;}
+  .group-name-input:focus{border-color:var(--purple);}
+  .group-emoji-pick{font-size:20px;background:none;border:none;cursor:pointer;padding:4px;}
+
+  .big-btn{border:none;border-radius:22px;padding:14px 36px;font-family:'Fredoka One',cursive;font-size:22px;cursor:pointer;transition:all .22s;box-shadow:0 6px 22px rgba(0,0,0,.15);}
+  .big-btn:hover{transform:translateY(-3px);box-shadow:0 10px 32px rgba(0,0,0,.22);}
+  .big-btn:active{transform:translateY(1px);}
+  .btn-start{background:linear-gradient(135deg,var(--pink),var(--orange));color:white;}
+
+  /* ---- QUESTION SCREEN ---- */
+  #question-screen{background:linear-gradient(160deg,#fff 0%,#fffbf0 100%);padding:0;}
+  .q-header{width:100%;background:white;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 3px 16px rgba(0,0,0,.08);border-bottom:3px solid #f5f5f5;}
+  .q-progress-bar-wrap{flex:1;height:12px;background:#f0f0f0;border-radius:6px;margin:0 16px;overflow:hidden;}
+  .q-progress-bar{height:100%;background:linear-gradient(90deg,var(--pink),var(--orange));border-radius:6px;transition:width .5s ease;}
+  .q-counter{font-family:'Fredoka One',cursive;font-size:18px;color:#888;white-space:nowrap;}
+  .q-timer-wrap{display:flex;align-items:center;gap:6px;}
+  .q-timer{font-family:'Fredoka One',cursive;font-size:28px;min-width:44px;text-align:center;transition:color .3s;}
+  .q-timer.urgent{color:var(--red);animation:timerPulse .5s ease-in-out infinite;}
+  @keyframes timerPulse{0%,100%{transform:scale(1);}50%{transform:scale(1.2);}}
+
+  .q-body{flex:1;width:100%;max-width:860px;margin:0 auto;padding:20px 24px;display:flex;flex-direction:column;gap:16px;}
+  .q-category-badge{align-self:flex-start;background:linear-gradient(90deg,var(--blue),var(--purple));color:white;border-radius:20px;padding:5px 16px;font-family:'Fredoka One',cursive;font-size:13px;letter-spacing:.5px;}
+  .q-question-box{background:white;border-radius:24px;padding:22px 28px;box-shadow:0 4px 20px rgba(0,0,0,.08);border:3px solid #f0eaff;display:flex;align-items:center;gap:18px;}
+  .q-question-emoji{font-size:52px;flex-shrink:0;animation:wiggle 2s ease-in-out infinite;}
+  @keyframes wiggle{0%,100%{transform:rotate(0);}20%{transform:rotate(-8deg);}40%{transform:rotate(8deg);}60%{transform:rotate(-4deg);}80%{transform:rotate(4deg);}}
+  .q-question-text{font-family:'Fredoka One',cursive;font-size:clamp(18px,3vw,26px);color:#333;line-height:1.3;}
+
+  .q-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .choice-card{border:3px solid #eee;border-radius:20px;padding:14px 18px;font-family:'Fredoka One',cursive;font-size:clamp(14px,2.5vw,18px);cursor:pointer;background:white;transition:all .2s;display:flex;align-items:center;gap:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+  .choice-card:hover:not(.locked){border-color:var(--purple);background:#f9f4ff;transform:translateY(-3px);box-shadow:0 6px 20px rgba(142,84,233,.15);}
+  .choice-letter{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;font-family:'Fredoka One',cursive;color:white;}
+  .choice-A .choice-letter{background:linear-gradient(135deg,#FF6B9D,#FF4081);}
+  .choice-B .choice-letter{background:linear-gradient(135deg,#4776E6,#2962FF);}
+  .choice-C .choice-letter{background:linear-gradient(135deg,#FFD93D,#FF8F00);color:#333;}
+  .choice-D .choice-letter{background:linear-gradient(135deg,#43E97B,#00C853);color:#333;}
+  .choice-card.reveal-correct{border-color:var(--green)!important;background:#E8FDF0!important;animation:correctPop .4s ease;box-shadow:0 0 0 4px rgba(67,233,123,.3)!important;}
+  .choice-card.reveal-wrong{border-color:var(--red)!important;background:#FFF0F0!important;animation:shake .3s ease;}
+  .choice-card.locked{cursor:not-allowed;}
+  @keyframes correctPop{0%{transform:scale(1);}40%{transform:scale(1.06);}100%{transform:scale(1);}}
+  @keyframes shake{0%{transform:translateX(0);}20%{transform:translateX(-8px);}40%{transform:translateX(8px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}100%{transform:translateX(0);}}
+
+  /* TEAM SCORE ROW */
+  .team-scores-bar{width:100%;background:white;border-top:3px solid #f5f5f5;padding:10px 20px;display:flex;gap:10px;flex-wrap:wrap;justify-content:center;}
+  .team-score-chip{border-radius:14px;padding:6px 14px;font-family:'Fredoka One',cursive;font-size:14px;display:flex;align-items:center;gap:6px;border:2.5px solid transparent;transition:all .3s;}
+  .team-score-chip.active-team{border-width:3px;box-shadow:0 0 0 3px currentColor,0 4px 16px rgba(0,0,0,.15);transform:scale(1.1);font-size:15px;}
+  .team-score-chip.just-scored{animation:chipPop .5s ease;}
+  @keyframes chipPop{0%{transform:scale(1);}50%{transform:scale(1.2);}100%{transform:scale(1);}}
+
+  /* FEEDBACK OVERLAY */
+  .feedback-overlay{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;flex-direction:column;gap:16px;}
+  .feedback-overlay.active{display:flex;}
+  .feedback-overlay.correct-bg{background:rgba(67,233,123,.15);backdrop-filter:blur(4px);}
+  .feedback-overlay.wrong-bg{background:rgba(255,71,87,.1);backdrop-filter:blur(4px);}
+  .feedback-emoji{font-size:100px;animation:bigPop .4s ease;}
+  @keyframes bigPop{0%{transform:scale(0);}60%{transform:scale(1.2);}100%{transform:scale(1);}}
+  .feedback-msg{font-family:'Fredoka One',cursive;font-size:clamp(28px,6vw,52px);text-align:center;padding:0 20px;}
+  .feedback-correct-msg{color:#1a7a40;}
+  .feedback-wrong-msg{color:#c0392b;}
+  .feedback-team-tag{font-family:'Fredoka One',cursive;font-size:22px;background:white;border-radius:16px;padding:8px 20px;box-shadow:0 4px 16px rgba(0,0,0,.1);}
+  .feedback-points{font-family:'Fredoka One',cursive;font-size:32px;color:var(--orange);background:white;border-radius:22px;padding:6px 24px;box-shadow:0 4px 16px rgba(255,107,53,.2);}
+
+  /* LEADERBOARD / RESULTS */
+  #results-screen{background:linear-gradient(135deg,#fff8ff,#f0f8ff);justify-content:flex-start;padding:30px 20px;}
+  .results-title{font-family:'Fredoka One',cursive;font-size:clamp(28px,6vw,52px);text-align:center;background:linear-gradient(90deg,var(--pink),var(--orange),var(--yellow));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:6px;}
+  .results-sub{font-size:16px;font-weight:800;color:#aaa;text-align:center;margin-bottom:28px;}
+  .leaderboard{width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px;margin-bottom:28px;}
+  .lb-row{background:white;border-radius:20px;padding:14px 22px;display:flex;align-items:center;gap:16px;box-shadow:0 4px 18px rgba(0,0,0,.07);border:3px solid #f0eaff;animation:slideIn .5s ease both;}
+  @keyframes slideIn{from{opacity:0;transform:translateX(-40px);}to{opacity:1;transform:translateX(0);}}
+  .lb-rank{font-family:'Fredoka One',cursive;font-size:32px;min-width:40px;}
+  .lb-emoji{font-size:32px;}
+  .lb-name{flex:1;font-family:'Fredoka One',cursive;font-size:22px;}
+  .lb-score-val{font-family:'Fredoka One',cursive;font-size:28px;color:var(--orange);}
+  .lb-stars{font-size:16px;}
+  .lb-row:nth-child(1){border-color:#FFD93D;box-shadow:0 4px 24px rgba(255,217,61,.3);}
+  .lb-row:nth-child(2){border-color:#aaa;box-shadow:0 4px 20px rgba(170,170,170,.2);}
+  .lb-row:nth-child(3){border-color:#CD7F32;box-shadow:0 4px 20px rgba(205,127,50,.2);}
+
+  /* CONFETTI */
+  .confetti-piece{position:fixed;pointer-events:none;z-index:200;width:12px;height:12px;border-radius:2px;animation:confettiFall linear both;}
+  @keyframes confettiFall{0%{transform:translateY(-60px) rotate(0deg);opacity:1;}100%{transform:translateY(110vh) rotate(720deg);opacity:0;}}
+
+  /* GROUP TURN INDICATOR - FULL SCREEN DRAMATIC */
+  .turn-banner{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:14px;font-family:'Fredoka One',cursive;color:white;opacity:0;pointer-events:none;transition:opacity .3s ease;}
+  .turn-banner.show{opacity:1;pointer-events:all;animation:turnIn .35s ease both;}
+  @keyframes turnIn{0%{transform:scale(.85);}60%{transform:scale(1.04);}100%{transform:scale(1);}}
+  .turn-banner-emoji{font-size:90px;animation:bigBounce .7s ease-in-out infinite;}
+  @keyframes bigBounce{0%,100%{transform:translateY(0) scale(1);}50%{transform:translateY(-20px) scale(1.1);}}
+  .turn-banner-label{font-size:20px;text-transform:uppercase;letter-spacing:3px;opacity:.85;}
+  .turn-banner-name{font-size:clamp(42px,8vw,72px);text-shadow:0 4px 20px rgba(0,0,0,.3);}
+  .turn-banner-ready{font-size:26px;background:rgba(255,255,255,.25);border-radius:18px;padding:8px 26px;}
+
+  /* ROUND TRANSITION */
+  #round-transition{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;}
+  #round-transition.active{display:flex;}
+  .round-countdown{font-family:'Fredoka One',cursive;font-size:120px;animation:countBounce .8s ease both;}
+  @keyframes countBounce{0%{transform:scale(0);opacity:0;}70%{transform:scale(1.15);}100%{transform:scale(1);opacity:1;}}
+
+  /* HOW TO PLAY */
+  .how-to{background:white;border-radius:20px;padding:16px 22px;max-width:560px;width:100%;border:3px solid #e8e0ff;margin-bottom:24px;}
+  .how-to h3{font-family:'Fredoka One',cursive;font-size:17px;color:var(--purple);margin-bottom:10px;}
+  .how-to-steps{display:flex;flex-direction:column;gap:7px;}
+  .how-step{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#555;}
+  .how-step-num{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--purple));color:white;font-family:'Fredoka One',cursive;display:flex;align-items:center;justify-content:center;font-size:14px;flex-shrink:0;}
+</style>
+</head>
+<body>
+
+<!-- Floating star background -->
+<div id="bg-stars"></div>
+
+<!-- TURN BANNER - full screen overlay -->
+<div class="turn-banner" id="turn-banner">
+  <div class="turn-banner-label" id="tb-label">IT'S YOUR TURN!</div>
+  <div class="turn-banner-emoji" id="tb-emoji"></div>
+  <div class="turn-banner-name" id="tb-name"></div>
+  <div class="turn-banner-ready">GET READY! 🚀</div>
+</div>
+
+<!-- ROUND TRANSITION OVERLAY -->
+<div id="round-transition">
+  <div id="rt-title" style="font-family:'Fredoka One',cursive;font-size:36px;color:white;text-align:center;"></div>
+  <div class="round-countdown" id="rt-count" style="color:white;"></div>
+</div>
+
+<!-- FEEDBACK OVERLAY -->
+<div class="feedback-overlay" id="feedback-overlay">
+  <div class="feedback-emoji" id="fb-emoji"></div>
+  <div class="feedback-msg" id="fb-msg"></div>
+  <div class="feedback-team-tag" id="fb-team"></div>
+  <div class="feedback-points" id="fb-pts"></div>
+</div>
+
+<!-- ============================= HOME SCREEN ============================= -->
+<div class="screen active" id="home">
+  <span class="logo-emoji">🎮</span>
+  <div class="home-logo">
+    <div class="logo-line1">Quiz Blast!</div>
+    <div class="logo-line2">Unit 1 🎒</div>
+  </div>
+  <p class="home-sub">Welcome Back to School · Groups Edition 👫</p>
+
+  <div class="how-to">
+    <h3>📋 How to Play</h3>
+    <div class="how-to-steps">
+      <div class="how-step"><div class="how-step-num">1</div> Choose how many groups are playing (2–6)</div>
+      <div class="how-step"><div class="how-step-num">2</div> Name each group and pick their emoji!</div>
+      <div class="how-step"><div class="how-step-num">3</div> Each group takes turns answering questions</div>
+      <div class="how-step"><div class="how-step-num">4</div> Fast answer = more points ⚡ Be first!</div>
+      <div class="how-step"><div class="how-step-num">5</div> Group with the most points wins 🏆</div>
+    </div>
+  </div>
+
+  <div class="group-setup">
+    <h2>👥 Set Up Your Groups!</h2>
+    <div class="group-count-row">
+      <button class="cnt-btn cnt-minus" onclick="changeGroupCount(-1)">−</button>
+      <div id="group-count-display">2</div>
+      <button class="cnt-btn cnt-plus" onclick="changeGroupCount(1)">+</button>
+    </div>
+    <div class="group-name-inputs" id="group-name-inputs"></div>
+    <div style="text-align:center;">
+      <button class="big-btn btn-start" onclick="startGame()">🚀 Start the Game!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============================= QUESTION SCREEN ============================= -->
+<div class="screen" id="question-screen">
+  <div class="q-header">
+    <div class="q-counter" id="q-counter">Q 1/15</div>
+    <div class="q-progress-bar-wrap">
+      <div class="q-progress-bar" id="q-progress-bar" style="width:0%"></div>
+    </div>
+    <div class="q-timer-wrap">
+      <span>⏱️</span>
+      <div class="q-timer" id="q-timer">20</div>
+    </div>
+  </div>
+
+  <div class="q-body">
+    <div id="q-category" class="q-category-badge">🌟 Category</div>
+    <div class="q-question-box">
+      <div id="q-emoji" class="q-question-emoji">🤔</div>
+      <div id="q-text" class="q-question-text">Loading question...</div>
+    </div>
+    <div class="q-choices" id="q-choices"></div>
+  </div>
+
+  <div class="team-scores-bar" id="team-scores-bar"></div>
+</div>
+
+<!-- ============================= RESULTS SCREEN ============================= -->
+<div class="screen" id="results-screen">
+  <div class="results-title">🏆 Final Results! 🏆</div>
+  <p class="results-sub">Amazing job, everyone! 🎉🌟</p>
+  <div class="leaderboard" id="leaderboard"></div>
+  <button class="big-btn btn-start" onclick="restartGame()" style="margin-bottom:20px;">🔄 Play Again!</button>
+  <button class="big-btn" style="background:linear-gradient(135deg,var(--blue),var(--purple));color:white;" onclick="goHome()">🏠 Change Groups</button>
+</div>
+
+<script>
+// ============================================================
+//  QUESTIONS BANK – 20 questions from Unit 1
+// ============================================================
+const QUESTIONS = [
+  // GREETINGS
+  {cat:'👋 Greetings',emoji:'👋',q:'What do you say when you see a friend?',opts:['Hi! Great to see you!','See you tomorrow!','Go to classroom A!','I\'m lost!'],a:0,bg:'linear-gradient(135deg,#FF6B9D33,#FFD93D22)'},
+  {cat:'👋 Greetings',emoji:'😰',q:'Jane says "I\'m lost!" What does that mean?',opts:['She is very happy','She doesn\'t know where to go','She is at home','She found her class'],a:1,bg:'linear-gradient(135deg,#8E54E933,#4776E622)'},
+  {cat:'👋 Greetings',emoji:'🏫',q:'Jane asks: "Where\'s my ______?"',opts:['backpack','classroom','teacher','book'],a:1,bg:'linear-gradient(135deg,#4776E633,#43E97B22)'},
+  {cat:'👋 Greetings',emoji:'👧',q:'What does Tom ask Jane?',opts:['How old are you?','Where\'s Miss Kate?','What\'s your name?','Goodbye!'],a:2,bg:'linear-gradient(135deg,#FF6B3533,#FF6B9D22)'},
+  {cat:'👋 Greetings',emoji:'💬',q:'Someone says "Great to see you!" You reply...',opts:['I\'m lost!','You too!','Go to classroom A!','My name is Jane!'],a:1,bg:'linear-gradient(135deg,#43E97B33,#38EF7D22)'},
+  // ALPHABET
+  {cat:'🔤 Alphabet',emoji:'🔤',q:'Which letter comes after C?',opts:['B','D','E','A'],a:1,bg:'linear-gradient(135deg,#FFD93D33,#FF6B3522)'},
+  {cat:'🔤 Alphabet',emoji:'🌈',q:'What is A for?',opts:['Ant','Apple','Airplane','Arrow'],a:1,bg:'linear-gradient(135deg,#FF6B9D33,#8E54E922)'},
+  {cat:'🔤 Alphabet',emoji:'📖',q:'How many letters are in the alphabet?',opts:['24','25','26','27'],a:2,bg:'linear-gradient(135deg,#4776E633,#8E54E933)'},
+  {cat:'🔤 Alphabet',emoji:'✏️',q:'Which letter comes BEFORE E?',opts:['F','C','D','G'],a:2,bg:'linear-gradient(135deg,#43E97B33,#4776E622)'},
+  {cat:'🔤 Alphabet',emoji:'🔠',q:'How do you spell "HI"?',opts:['H – I','H – E','H – A','H – O'],a:0,bg:'linear-gradient(135deg,#FF6B3533,#FFD93D33)'},
+  // NUMBERS
+  {cat:'🔢 Numbers',emoji:'🌟',q:'Five + Three = ?',opts:['7','8','9','6'],a:1,bg:'linear-gradient(135deg,#FFD93D33,#43E97B22)'},
+  {cat:'🔢 Numbers',emoji:'🎂',q:'How do you say 12 in English?',opts:['Eleven','Thirteen','Twelve','Twenty'],a:2,bg:'linear-gradient(135deg,#8E54E933,#4776E633)'},
+  {cat:'🔢 Numbers',emoji:'🔢',q:'What number comes after 15?',opts:['Fourteen','Seventeen','Fifteen','Sixteen'],a:3,bg:'linear-gradient(135deg,#FF6B9D33,#FF6B3522)'},
+  // GRAMMAR
+  {cat:'👫 Grammar',emoji:'👦',q:'For a BOY we say...',opts:['Her name is...','His name is...','Your name is...','My name is...'],a:1,bg:'linear-gradient(135deg,#4776E633,#38EF7D22)'},
+  {cat:'👫 Grammar',emoji:'👧',q:'For a GIRL we say...',opts:['His name is...','Their name is...','Her name is...','Our name is...'],a:2,bg:'linear-gradient(135deg,#FF6B9D33,#8E54E922)'},
+  {cat:'👫 Grammar',emoji:'🎂',q:'How old is Jane? "I\'m ___ years old!" (She holds up 7 fingers)',opts:['Six','Eight','Seven','Ten'],a:2,bg:'linear-gradient(135deg,#FFD93D33,#FF6B3533)'},
+  {cat:'👫 Grammar',emoji:'✏️',q:'How do you spell JANE? "J – __ – N – E"',opts:['U','I','A','O'],a:2,bg:'linear-gradient(135deg,#43E97B33,#4776E622)'},
+  {cat:'👫 Grammar',emoji:'❓',q:'"What\'s ___ name?" – Tom is a boy!',opts:['her','my','your','his'],a:3,bg:'linear-gradient(135deg,#8E54E933,#FF6B9D22)'},
+  // REVIEW
+  {cat:'⭐ Review',emoji:'🚪',q:'Miss Kate says: "Go to ________ A!"',opts:['room','classroom','school','office'],a:1,bg:'linear-gradient(135deg,#FF6B3533,#FFD93D22)'},
+  {cat:'⭐ Review',emoji:'🌟',q:'What is the FIRST letter of the alphabet?',opts:['Z','B','A','C'],a:2,bg:'linear-gradient(135deg,#4776E633,#FF6B9D33)'},
+];
+
+// ============================================================
+//  GROUP COLORS & EMOJIS
+// ============================================================
+const GROUP_COLORS = ['#FF6B9D','#4776E6','#FF6B35','#43E97B','#8E54E9','#FFD93D'];
+const GROUP_BG = ['#FFF0F6','#EEF2FF','#FFF3EE','#EFFFEE','#F3E5F5','#FFFDE7'];
+const EMOJI_OPTIONS = ['🦊','🐬','🦄','🐲','🦋','🐼','🦁','🐸','🚀','⭐','🌈','🎸'];
+
+let groupCount = 2;
+let groups = [];
+let currentQ = 0;
+let currentTeam = 0;
+let timerInterval = null;
+let timeLeft = 20;
+let answered = false;
+let shuffledQ = [];
+
+// ============================================================
+//  BACKGROUND STARS
+// ============================================================
+const starEmojis = ['⭐','🌟','✨','💫','🌸','🎈','🎊'];
+function makeStars() {
+  const bg = document.getElementById('bg-stars');
+  for(let i=0;i<18;i++){
+    const s = document.createElement('div');
+    s.className = 'star-particle';
+    s.textContent = starEmojis[Math.floor(Math.random()*starEmojis.length)];
+    s.style.left = Math.random()*100 + 'vw';
+    s.style.animationDuration = (8+Math.random()*14)+'s';
+    s.style.animationDelay = (Math.random()*14)+'s';
+    s.style.fontSize = (14+Math.random()*20)+'px';
+    bg.appendChild(s);
+  }
+}
+makeStars();
+
+// ============================================================
+//  GROUP SETUP UI
+// ============================================================
+function renderGroupInputs() {
+  const container = document.getElementById('group-name-inputs');
+  container.innerHTML = '';
+  for(let i=0;i<groupCount;i++){
+    const row = document.createElement('div');
+    row.className = 'group-input-row';
+    const dot = document.createElement('div');
+    dot.className = 'group-color-dot';
+    dot.style.background = GROUP_COLORS[i];
+    const input = document.createElement('input');
+    input.className = 'group-name-input';
+    input.type = 'text';
+    input.placeholder = 'Group '+(i+1)+' name...';
+    input.value = groups[i]?.name || 'Group '+(i+1);
+    input.id = 'g-input-'+i;
+    const emojiBtn = document.createElement('button');
+    emojiBtn.className = 'group-emoji-pick';
+    emojiBtn.title = 'Change emoji';
+    emojiBtn.dataset.idx = i;
+    const currentEmoji = groups[i]?.emoji || EMOJI_OPTIONS[i];
+    emojiBtn.textContent = currentEmoji;
+    emojiBtn.onclick = () => {
+      const idx = parseInt(emojiBtn.dataset.idx);
+      const curEmojiIdx = EMOJI_OPTIONS.indexOf(groups[idx]?.emoji||EMOJI_OPTIONS[idx]);
+      const next = (curEmojiIdx+1)%EMOJI_OPTIONS.length;
+      if(!groups[idx]) groups[idx] = {};
+      groups[idx].emoji = EMOJI_OPTIONS[next];
+      renderGroupInputs();
+    };
+    row.appendChild(dot); row.appendChild(input); row.appendChild(emojiBtn);
+    container.appendChild(row);
+  }
+}
+renderGroupInputs();
+
+function changeGroupCount(delta){
+  groupCount = Math.max(2,Math.min(6,groupCount+delta));
+  document.getElementById('group-count-display').textContent = groupCount;
+  renderGroupInputs();
+}
+
+// ============================================================
+//  START GAME
+// ============================================================
+function startGame(){
+  groups = [];
+  for(let i=0;i<groupCount;i++){
+    const nameEl = document.getElementById('g-input-'+i);
+    const name = (nameEl?.value||'').trim() || 'Group '+(i+1);
+    const emoji = document.getElementById('group-name-inputs').querySelectorAll('.group-emoji-pick')[i]?.textContent || EMOJI_OPTIONS[i];
+    groups.push({name, emoji, score:0, color:GROUP_COLORS[i], bg:GROUP_BG[i]});
+  }
+  currentQ = 0;
+  currentTeam = 0;
+  shuffledQ = shuffle([...QUESTIONS]);
+  showScreen('question-screen');
+  updateTeamScoresBar();
+  showTurnBanner(() => loadQuestion());
+}
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]];}
+  return arr;
+}
+
+// ============================================================
+//  TURN BANNER
+// ============================================================
+function showTurnBanner(cb){
+  const g = groups[currentTeam];
+  const banner = document.getElementById('turn-banner');
+  banner.style.background = `linear-gradient(135deg,${g.color}ee,${g.color}99)`;
+  banner.style.backdropFilter = 'blur(6px)';
+  document.getElementById('tb-emoji').textContent = g.emoji;
+  document.getElementById('tb-name').textContent = g.name;
+  document.getElementById('tb-label').textContent = "IT'S YOUR TURN!";
+  banner.classList.add('show');
+  setTimeout(()=>{banner.classList.remove('show'); setTimeout(cb,350);}, 2000);
+}
+
+// ============================================================
+//  LOAD QUESTION
+// ============================================================
+function loadQuestion(){
+  const q = shuffledQ[currentQ];
+  answered = false;
+  timeLeft = 20;
+
+  document.getElementById('q-counter').textContent = `Q ${currentQ+1}/${shuffledQ.length}`;
+  document.getElementById('q-progress-bar').style.width = ((currentQ/shuffledQ.length)*100)+'%';
+  document.getElementById('q-category').textContent = q.cat;
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-text').textContent = q.q;
+  document.querySelector('.q-body').style.background = q.bg;
+
+  const letters = ['A','B','C','D'];
+  const shuffledOpts = shuffle(q.opts.map((o,i)=>({text:o,orig:i})));
+  const correctOrigIdx = q.a;
+
+  const choicesDiv = document.getElementById('q-choices');
+  choicesDiv.innerHTML = '';
+  shuffledOpts.forEach((opt,i)=>{
+    const card = document.createElement('div');
+    card.className = `choice-card choice-${letters[i]}`;
+    card.innerHTML = `<div class="choice-letter">${letters[i]}</div><div>${opt.text}</div>`;
+    card.onclick = () => handleAnswer(card, opt.orig === correctOrigIdx, choicesDiv, shuffledOpts, correctOrigIdx);
+    choicesDiv.appendChild(card);
+  });
+
+  // Store correct opt ref for reveal
+  choicesDiv.dataset.correctOrig = correctOrigIdx;
+  choicesDiv.dataset.opts = JSON.stringify(shuffledOpts.map(o=>o.orig));
+
+  startTimer();
+}
+
+// ============================================================
+//  TIMER
+// ============================================================
+function startTimer(){
+  clearInterval(timerInterval);
+  const timerEl = document.getElementById('q-timer');
+  timerEl.classList.remove('urgent');
+  timerEl.textContent = timeLeft;
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    timerEl.textContent = timeLeft;
+    if(timeLeft<=5) timerEl.classList.add('urgent');
+    if(timeLeft<=0){
+      clearInterval(timerInterval);
+      if(!answered) timeOut();
+    }
+  },1000);
+}
+
+function timeOut(){
+  answered = true;
+  const choicesDiv = document.getElementById('q-choices');
+  const origIdxs = JSON.parse(choicesDiv.dataset.opts);
+  const correctOrig = parseInt(choicesDiv.dataset.correctOrig);
+  choicesDiv.querySelectorAll('.choice-card').forEach((card,i)=>{
+    card.classList.add('locked');
+    if(origIdxs[i]===correctOrig) card.classList.add('reveal-correct');
+  });
+  showFeedback(false,0,true);
+}
+
+// ============================================================
+//  HANDLE ANSWER
+// ============================================================
+function handleAnswer(card, isCorrect, choicesDiv, shuffledOpts, correctOrigIdx){
+  if(answered) return;
+  answered = true;
+  clearInterval(timerInterval);
+
+  choicesDiv.querySelectorAll('.choice-card').forEach(c=>c.classList.add('locked'));
+  
+  let pts = 0;
+  if(isCorrect){
+    card.classList.add('reveal-correct');
+    pts = Math.max(100, Math.round(timeLeft/20*500)+100);
+    groups[currentTeam].score += pts;
+  } else {
+    card.classList.add('reveal-wrong');
+    shuffledOpts.forEach((opt,i)=>{
+      if(opt.orig===correctOrigIdx) choicesDiv.querySelectorAll('.choice-card')[i].classList.add('reveal-correct');
+    });
+  }
+
+  updateTeamScoresBar(isCorrect ? currentTeam : -1);
+  showFeedback(isCorrect, pts, false);
+}
+
+// ============================================================
+//  FEEDBACK OVERLAY
+// ============================================================
+const correctFeedbacks = [
+  {emoji:'🎉',msg:'AMAZING! 🌟'},
+  {emoji:'🔥',msg:'ON FIRE! 🔥'},
+  {emoji:'🚀',msg:'SUPER STAR! ⭐'},
+  {emoji:'🎊',msg:'BRILLIANT! 🧠'},
+  {emoji:'💥',msg:'CORRECT! WOOHOO! 🎈'},
+  {emoji:'🦄',msg:'MAGIC ANSWER! ✨'},
+];
+const wrongFeedbacks = [
+  {emoji:'😅',msg:'Oops! Almost there!'},
+  {emoji:'💪',msg:'Keep trying! You got this!'},
+  {emoji:'🙈',msg:'Not this time... 💙'},
+  {emoji:'🤔',msg:'Good try! Learn it! 📖'},
+];
+
+function showFeedback(correct, pts, timeout){
+  const overlay = document.getElementById('feedback-overlay');
+  const g = groups[currentTeam];
+  const fb = timeout ? {emoji:'⏰',msg:'Time\'s up! ⏱️'} :
+             correct ? correctFeedbacks[Math.floor(Math.random()*correctFeedbacks.length)] :
+             wrongFeedbacks[Math.floor(Math.random()*wrongFeedbacks.length)];
+  
+  document.getElementById('fb-emoji').textContent = fb.emoji;
+  document.getElementById('fb-msg').className = 'feedback-msg '+(correct?'feedback-correct-msg':'feedback-wrong-msg');
+  document.getElementById('fb-msg').textContent = fb.msg;
+  document.getElementById('fb-team').innerHTML = `${g.emoji} ${g.name}`;
+  document.getElementById('fb-team').style.color = g.color;
+  document.getElementById('fb-pts').textContent = correct ? `+${pts} pts! 🎯` : timeout ? '0 pts ⏱️' : '0 pts 💔';
+  document.getElementById('fb-pts').style.display = 'block';
+
+  overlay.classList.remove('correct-bg','wrong-bg');
+  overlay.classList.add(correct ? 'correct-bg' : 'wrong-bg');
+  overlay.classList.add('active');
+
+  if(correct) launchConfetti();
+
+  setTimeout(()=>{
+    overlay.classList.remove('active');
+    nextTurn();
+  }, correct ? 2200 : 1800);
+}
+
+// ============================================================
+//  CONFETTI
+// ============================================================
+function launchConfetti(){
+  const colors=['#FF6B9D','#4776E6','#FFD93D','#43E97B','#FF6B35','#8E54E9','#FF4757','#38EF7D'];
+  const shapes=['2px','50%','50%','2px','6px'];
+  for(let i=0;i<28;i++){
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.background = colors[Math.floor(Math.random()*colors.length)];
+    c.style.borderRadius = shapes[Math.floor(Math.random()*shapes.length)];
+    c.style.width = (8+Math.random()*10)+'px';
+    c.style.height = (8+Math.random()*10)+'px';
+    c.style.left = Math.random()*100+'vw';
+    c.style.animationDuration = (1.2+Math.random()*2)+'s';
+    c.style.animationDelay = Math.random()*0.6+'s';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(), 3500);
+  }
+}
+
+// ============================================================
+//  NEXT TURN
+// ============================================================
+function nextTurn(){
+  currentTeam = (currentTeam+1)%groups.length;
+  currentQ++;
+  if(currentQ >= shuffledQ.length){
+    showResults();
+    return;
+  }
+  showTurnBanner(()=>loadQuestion());
+}
+
+// ============================================================
+//  TEAM SCORES BAR
+// ============================================================
+function updateTeamScoresBar(justScoredIdx=-1){
+  const bar = document.getElementById('team-scores-bar');
+  bar.innerHTML = '';
+  groups.forEach((g,i)=>{
+    const chip = document.createElement('div');
+    const isActive = i===currentTeam;
+    chip.className = 'team-score-chip'+(i===justScoredIdx?' just-scored':'')+(isActive?' active-team':'');
+    chip.style.background = isActive ? g.color : g.bg;
+    chip.style.color = isActive ? 'white' : g.color;
+    chip.style.borderColor = g.color;
+    chip.innerHTML = `${g.emoji} <b>${g.name}</b> · ${g.score} pts${isActive?' ▲':''}`;
+    bar.appendChild(chip);
+  });
+}
+
+// ============================================================
+//  RESULTS
+// ============================================================
+function showResults(){
+  showScreen('results-screen');
+  launchConfetti();
+  setTimeout(launchConfetti, 600);
+  setTimeout(launchConfetti, 1200);
+
+  const sorted = [...groups].sort((a,b)=>b.score-a.score);
+  const medals = ['🥇','🥈','🥉','4️⃣'];
+  const lb = document.getElementById('leaderboard');
+  lb.innerHTML = '';
+  sorted.forEach((g,i)=>{
+    const row = document.createElement('div');
+    row.className = 'lb-row';
+    row.style.animationDelay = (i*0.15)+'s';
+    row.style.borderLeft = `6px solid ${g.color}`;
+    const stars = i===0?'🌟🌟🌟':i===1?'🌟🌟':'🌟';
+    row.innerHTML = `
+      <div class="lb-rank">${medals[i]}</div>
+      <div class="lb-emoji">${g.emoji}</div>
+      <div class="lb-name" style="color:${g.color}">${g.name}</div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
+        <div class="lb-score-val">${g.score}</div>
+        <div class="lb-stars">${stars}</div>
+      </div>`;
+    lb.appendChild(row);
+  });
+
+  // Winner celebration
+  const winner = sorted[0];
+  const resultsTitle = document.querySelector('.results-title');
+  resultsTitle.textContent = `${winner.emoji} ${winner.name} Wins! 🏆`;
+}
+
+// ============================================================
+//  SCREEN MANAGEMENT
+// ============================================================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function restartGame(){
+  currentQ=0; currentTeam=0;
+  groups.forEach(g=>g.score=0);
+  shuffledQ = shuffle([...QUESTIONS]);
+  showScreen('question-screen');
+  updateTeamScoresBar();
+  showTurnBanner(()=>loadQuestion());
+}
+function goHome(){
+  showScreen('home');
+  renderGroupInputs();
+}
+
+// ============================================================
+//  SPEECH
+// ============================================================
+function say(text){
+  if(!window.speechSynthesis) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.rate=0.9; u.pitch=1.1;
+  speechSynthesis.speak(u);
+}
+</script>
+</body>
+</html>
